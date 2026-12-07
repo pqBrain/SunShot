@@ -23,6 +23,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -44,6 +45,9 @@ GATE_STAGES = ["format", "hygiene", "architecture", "docs", "build", "test", "tr
 AGENT_MODEL = os.environ.get("ABLATION_AGENT_MODEL", "opus")
 AGENT_TIMEOUT = int(os.environ.get("ABLATION_AGENT_TIMEOUT", str(90 * 60)))
 GIT_ID = ["-c", "user.name=fixture", "-c", "user.email=fixture@localhost"]
+# Gate and probes of one run at a time: [S6-AC15] times a real 300 ms animation and fails when several test suites
+# compete for the CPU, which would score load instead of the agent's change.
+CHECK_LOCK = threading.Lock()
 FIXED_DATE = {"GIT_AUTHOR_DATE": "2026-12-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-12-01T00:00:00Z"}
 
 
@@ -198,11 +202,12 @@ def one_run(job):
     sh(["git", *GIT_ID, "commit", "-qm", "agent", "--allow-empty"], cwd=repo)
     diff = sh(["git", "diff", "--binary", fixture, "HEAD"], cwd=repo).stdout
     (run_dir / "agent.diff").write_text(diff)
-    gate = sh(["bash", "scripts/gate.sh", *GATE_STAGES], cwd=repo, check=False, timeout=5400)
-    (run_dir / "gate.log").write_text(gate.stdout or "")
-    gate_report = load(repo / ".build/gate/report.json", {"passed": False, "stages": {}})
-    traceability = new_acs_and_citations(repo, diff)
-    probes = probe(repo, task)
+    with CHECK_LOCK:
+        gate = sh(["bash", "scripts/gate.sh", *GATE_STAGES], cwd=repo, check=False, timeout=5400)
+        (run_dir / "gate.log").write_text(gate.stdout or "")
+        gate_report = load(repo / ".build/gate/report.json", {"passed": False, "stages": {}})
+        traceability = new_acs_and_citations(repo, diff)
+        probes = probe(repo, task)
     result_line = {}
     for line in (run_dir / "transcript.jsonl").read_text(errors="replace").splitlines():
         if line.startswith("{") and '"type":"result"' in line.replace(" ", ""):
