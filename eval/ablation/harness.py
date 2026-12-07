@@ -266,7 +266,7 @@ def opened_files(transcript, candidates, run_dir):
             blob = json.dumps(data)
             for path in candidates:
                 name = path.rstrip("/")
-                if name in blob or Path(name).name in blob:
+                if name in blob or (not path.endswith("/") and Path(name).name in blob):
                     (opened if block["name"] in ("Read", "Bash") else searched).add(path)
             if block["name"] in ("Grep", "Glob", "Bash") and re.search(r"(grep|rg|Grep|find)[^|]*\bdocs\b", blob) \
                     or block["name"] in ("Grep", "Glob") and str(data.get("path", "")).rstrip("/").endswith("docs"):
