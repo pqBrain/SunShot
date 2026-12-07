@@ -202,24 +202,56 @@ def one_run(job):
     sh(["git", *GIT_ID, "commit", "-qm", "agent", "--allow-empty"], cwd=repo)
     diff = sh(["git", "diff", "--binary", fixture, "HEAD"], cwd=repo).stdout
     (run_dir / "agent.diff").write_text(diff)
+    check(run_dir, task, {"rid": rid, "agent_exit": agent_exit, "seconds": seconds}, diff)
+    return rid
+
+
+def check(run_dir, task, result, diff):
+    """Gate and probes of one finished run; writes result.json, gate.log and probe.log."""
+    repo = run_dir / "repo"
     with CHECK_LOCK:
         gate = sh(["bash", "scripts/gate.sh", *GATE_STAGES], cwd=repo, check=False, timeout=5400)
         (run_dir / "gate.log").write_text(gate.stdout or "")
         gate_report = load(repo / ".build/gate/report.json", {"passed": False, "stages": {}})
         traceability = new_acs_and_citations(repo, diff)
         probes = probe(repo, task)
-    result_line = {}
+    results = []
     for line in (run_dir / "transcript.jsonl").read_text(errors="replace").splitlines():
         if line.startswith("{") and '"type":"result"' in line.replace(" ", ""):
-            result_line = json.loads(line)
+            results.append(json.loads(line))
+    last = results[-1] if results else {}
     save(run_dir / "result.json", {
-        "rid": rid, "agent_exit": agent_exit, "seconds": seconds, "gate": gate_report,
+        **result, "gate": gate_report,
         "traceability": traceability, "probes": {k: v for k, v in probes.items() if k != "log_tail"},
-        "turns": result_line.get("num_turns"), "cost_usd": result_line.get("total_cost_usd"),
-        "usage": result_line.get("usage"),
+        # An agent that waits on a background task ends several result segments; num_turns counts one segment,
+        # total_cost_usd is already cumulative.
+        "turns": sum(r.get("num_turns") or 0 for r in results), "cost_usd": last.get("total_cost_usd"),
+        "usage": last.get("usage"),
     })
     (run_dir / "probe.log").write_text(probes["log_tail"])
-    return rid
+
+
+def recheck(args):
+    """Re-run gate and probes for every finished run whose gate failed, once, with no agent running: timing tests
+    ([S6-AC15], [S13-AC17]) fail under the CPU load of concurrent agents. Same rule for every run; the first gate
+    log is kept as gate.first.log and the first result as result.first.json."""
+    if sh(["pgrep", "-f", "harness.py run-all"], check=False).stdout.strip():
+        raise SystemExit("run-all is still running: recheck only once no agent runs")
+    mapping = load(WORK / "sealed" / "mapping.json")
+    for rid in sorted(mapping):
+        run_dir = WORK / "runs" / rid
+        result = load(run_dir / "result.json")
+        if not result or result["gate"].get("passed") or (run_dir / "result.first.json").exists():
+            continue
+        repo = run_dir / "repo"
+        sh(["git", "clean", "-fdq", "--", "Tests"], cwd=repo)  # the probes copied in by the first check
+        shutil.copyfile(run_dir / "result.json", run_dir / "result.first.json")
+        shutil.copyfile(run_dir / "gate.log", run_dir / "gate.first.log")
+        base = {k: result[k] for k in ("rid", "agent_exit", "seconds")}
+        check(run_dir, mapping[rid]["task"], {**base, "rechecked": True}, (run_dir / "agent.diff").read_text())
+        new = load(run_dir / "result.json")
+        print(f"{rid}: gate={'pass' if new['gate'].get('passed') else 'fail'} "
+              f"probes={len(new['probes']['passed'])}/{new['probes']['total']}", flush=True)
 
 
 def run_all(args):
@@ -349,6 +381,7 @@ def main():
     p = sub.add_parser("probe"); p.add_argument("repo"); p.add_argument("task", choices=sorted(TASKS))
     p.set_defaults(func=cmd_probe)
     p = sub.add_parser("run-all"); p.add_argument("--jobs", type=int, default=3); p.set_defaults(func=run_all)
+    p = sub.add_parser("recheck"); p.set_defaults(func=recheck)
     p = sub.add_parser("audit"); p.set_defaults(func=audit)
     p = sub.add_parser("blind"); p.add_argument("--out", required=True); p.set_defaults(func=blind)
     args = parser.parse_args()
