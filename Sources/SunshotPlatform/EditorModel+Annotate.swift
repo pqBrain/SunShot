@@ -13,7 +13,7 @@ public enum AnnotateKey: Equatable, Sendable {
 /// Views pass view-space points of the displayed canvas; all maths lives in `ContentMapping` / `AnnotationInteraction`.
 extension EditorModel {
     /// Annotating needs image content shown flat: pointer mapping (S9 `ContentMapping`) doesn't yet invert the S6
-    /// position / zoom / rotation / tilt, and code snippets (S11) are drawn at output density (see DECISIONS, integration notes).
+    /// position / zoom / rotation / tilt, and code snippets (S11) are drawn at output density.
     /// S12: nor the crop of a device screen, so device mockups can't be annotated either.
     public var canAnnotate: Bool {
         session.document.content != nil && session.document.project.placement.transform.isIdentity

@@ -3,7 +3,7 @@ name: CI
 # A small check on macOS 26, Sunshot's oldest supported macOS: static checks, debug and release builds, Core tests
 # and AC traceability (`scripts/gate.sh --ci`). The full gate (rendering, snapshots, video, WebKit, coverage, app
 # bundle, smoke, perf) runs locally in the pre-push hook: GitHub's macOS runners are 3-core VMs with no GPU or video
-# encoder, where those tests hang. See docs/QUALITY_GATE.md.
+# encoder, where those tests hang. `make help` lists the gate targets; scripts/gate.sh documents the stages.
 
 on:
   push:
@@ -22,8 +22,11 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "true"
+      GATE_BASE: origin/${{ github.base_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the budgets stage compares scripts/quality.json with the base branch
       - name: Toolchain
         run: |
           sudo xcode-select -s /Applications/Xcode_26.6.app

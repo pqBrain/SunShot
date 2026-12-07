@@ -11,7 +11,7 @@ setup: ## One-time: install git hooks
 gate: ## Full quality gate (pre-push)
 	@scripts/gate.sh
 
-gate-fast: ## Fast gate (pre-commit): format, hygiene, architecture, build, test
+gate-fast: ## Fast gate (pre-commit): format, hygiene, architecture, docs, build, test
 	@scripts/gate.sh --fast
 
 gate-ci: ## CI subset: static checks, builds, Core tests, traceability (no GPU/video)
@@ -23,8 +23,8 @@ gate-selftest: ## Prove the gate catches planted defects
 format: ## Auto-format all Swift sources
 	swift format format --in-place --recursive --parallel Package.swift Sources Tests
 
-lint: ## Format check + hygiene + architecture
-	@scripts/gate.sh format hygiene architecture
+lint: ## Format check + hygiene + architecture + docs + budgets
+	@scripts/gate.sh format hygiene architecture docs budgets
 
 build: ## Debug build, warnings as errors
 	swift build -Xswiftc -warnings-as-errors
