@@ -185,8 +185,10 @@ def one_run(job):
             agent = subprocess.run([
                 "claude", "-p", prompt, "--model", AGENT_MODEL, "--output-format", "stream-json", "--verbose",
                 "--permission-mode", "acceptEdits", "--setting-sources", "project,local",
+                # No MCP servers (else claude.ai connectors load) and no Workflow (it starts subagents).
+                "--strict-mcp-config",
                 "--allowedTools", "Bash Read Edit MultiEdit Write Glob Grep TodoWrite",
-                "--disallowedTools", "WebFetch WebSearch Task Agent",
+                "--disallowedTools", "WebFetch WebSearch Task Agent Workflow",
             ], cwd=repo, env=agent_env(), stdout=transcript, stderr=subprocess.STDOUT, timeout=AGENT_TIMEOUT)
             agent_exit = agent.returncode
         except subprocess.TimeoutExpired:
