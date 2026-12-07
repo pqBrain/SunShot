@@ -2,7 +2,7 @@ public import CoreText
 import Foundation
 
 /// Resolves the font tokens (PostScript names) to Core Text fonts. Sunshot uses system and installed fonts only
-/// (no bundled font files, see DECISIONS S5); a name that isn't installed falls back to the system font.
+/// (no bundled font files, see docs/acceptance/S5.md); a name that isn't installed falls back to the system font.
 public enum FrameFonts {
     /// The font for `postScriptName` at `size`, or the system UI font when the name is empty or not installed.
     public static func font(_ postScriptName: String, size: Double) -> CTFont {

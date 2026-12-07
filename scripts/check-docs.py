@@ -2,6 +2,7 @@
 """Docs must not lie about the repository: every repo path and `make` target they name in backticks must exist.
 
 Checks tracked Markdown plus the local, untracked assistant instructions (CLAUDE.md / AGENTS.md) when present.
+eval/ is skipped: its records describe the repository as it was when they were written.
 Usage: check-docs.py <repo-root>
 """
 
@@ -19,6 +20,7 @@ def main() -> int:
     tracked = subprocess.run(
         ["git", "-C", str(root), "ls-files", "*.md"], capture_output=True, text=True, check=True
     ).stdout.split()
+    tracked = [f for f in tracked if not f.startswith("eval/")]
     files = sorted(set(tracked) | {f for f in ("CLAUDE.md", "AGENTS.md") if (root / f).is_file()})
     targets = set(re.findall(r"^([a-z][a-z-]*):", (root / "Makefile").read_text(), re.M))
     problems = []
