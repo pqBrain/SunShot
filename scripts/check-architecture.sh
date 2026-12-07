@@ -39,5 +39,11 @@ if grep -rnE --include='*.swift' '@State[^=]*(CGImage|ContentImage|EditorDocumen
   violations=$((violations + 1))
 fi
 
+# Zero third-party dependencies: no SwiftPM package dependencies, no lock file.
+if grep -nE '^[^/]*\.package\(' Package.swift || [[ -e Package.resolved ]]; then
+  echo "Package.swift: third-party package dependencies are not allowed (Sunshot has zero dependencies)"
+  violations=$((violations + 1))
+fi
+
 if (( violations > 0 )); then fail "architecture: $violations violation(s)"; exit 1; fi
 echo "architecture: layering respected"

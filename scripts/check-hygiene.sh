@@ -55,6 +55,17 @@ done < <(find Sources -path '*/Resources/*' -type f \( -iname '*.png' -o -iname 
   -o -iname '*.heic' -o -iname '*.heif' -o -iname '*.gif' -o -iname '*.tif' -o -iname '*.tiff' -o -iname '*.webp' \
   -o -iname '*.bmp' -o -iname '*.avif' -o -iname '*.psd' \) 2>/dev/null)
 
+# Tests use Swift Testing only (`import Testing`, `@Test`, `#expect`); XCTest would split the runner and the AC citations.
+check_pattern '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+XCTest' 'XCTest is not used: write Swift Testing tests (import Testing)' Tests
+
+# SunshotCore is pure value types: no classes or actors (reference state belongs in Render/Platform).
+check_pattern '^[[:space:]]*((public|package|internal|private|fileprivate|final|open)[[:space:]]+)*(class|actor)[[:space:]]+[A-Z]' \
+  'SunshotCore holds value types only (struct/enum): no class or actor' Sources/SunshotCore
+
+# The shipped version has release notes.
+version="$(tr -d '[:space:]' < VERSION)"
+grep -qE "^## ${version//./\\.}( |$)" CHANGELOG.md || report "CHANGELOG.md" "no \"## $version\" section for VERSION $version"
+
 if (( violations > 0 )); then
   fail "hygiene: $violations violation(s)"; exit 1
 fi

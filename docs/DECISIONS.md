@@ -192,7 +192,7 @@ Decisions made by the delivery lead within scope. Each one names what it settled
 - **Open Recent** is Sunshot's own list (10 items, most recent first, `UserDefaults`) with security-scoped
   bookmarks (`com.apple.security.files.bookmarks.app-scope` entitlement added) so items reopen after relaunch in
   the sandbox. A deleted file shows "File not found" and is removed from the list.
-- **Themes:** `Theme.fields` in `Sources/SunshotCore/Document/Theme.swift` is the one list of `Project` properties a
+- **Themes:** `Theme.fields` (in `Theme.swift`, removed with the Themes pane by S17-AC1) was the one list of `Project` properties a
   theme carries (today `backdropSettings`, `border`, `shadow`; padding, canvas, export options and content are
   never included). Frame, colour tokens, fonts and backdrop effects are added there with one line each. Style is
   stored as JSON per field, so themes saved before a field existed apply that field's default. User-image

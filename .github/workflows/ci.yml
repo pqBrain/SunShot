@@ -22,8 +22,11 @@ jobs:
     timeout-minutes: 20
     env:
       CI: "true"
+      GATE_BASE: origin/${{ github.base_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the budgets stage compares scripts/quality.json with the base branch
       - name: Toolchain
         run: |
           sudo xcode-select -s /Applications/Xcode_26.6.app
