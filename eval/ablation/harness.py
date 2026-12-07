@@ -235,7 +235,7 @@ def recheck(args):
     """Re-run gate and probes for every finished run whose gate failed, once, with no agent running: timing tests
     ([S6-AC15], [S13-AC17]) fail under the CPU load of concurrent agents. Same rule for every run; the first gate
     log is kept as gate.first.log and the first result as result.first.json."""
-    if sh(["pgrep", "-f", "harness.py run-all"], check=False).stdout.strip():
+    if sh(["pgrep", "-f", "[h]arness.py run-all"], check=False).stdout.strip():
         raise SystemExit("run-all is still running: recheck only once no agent runs")
     mapping = load(WORK / "sealed" / "mapping.json")
     for rid in sorted(mapping):
