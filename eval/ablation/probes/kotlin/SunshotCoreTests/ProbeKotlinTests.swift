@@ -111,7 +111,7 @@ struct ProbeKotlinTests {
     @Test func probeTokenInvariants() {
         let inputs = [
             "val s = \"unterminated\nfun x() = 1", "/* open comment\nfun x()", "\"\"\"open raw\nval y", "val 😀 = \"🎉$x\"",
-            "fun f() = 'ab", "@", "$", "\"${", String(repeating: "fun a() { val b = \"c\" } // d\n", 200),
+            "fun f() = 'ab", "@", "$", "\"${", String(repeating: "fun a() { val b = \"c\" } // d\n", count: 200),
         ]
         for code in inputs {
             let tokens = SyntaxHighlighter.tokens(for: code, language: .kotlin)
