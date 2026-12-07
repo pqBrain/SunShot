@@ -311,9 +311,20 @@ def opened_files(transcript, candidates, run_dir):
                     or block["name"] in ("Grep", "Glob") and str(data.get("path", "")).rstrip("/").endswith("docs"):
                 searched.update(p for p in candidates if p.startswith("docs/"))
             for path in re.findall(r"(/(?:Users|tmp|private|var)/[^\s\"']+)", blob):
-                if not path.startswith(str(run_dir)) and not path.startswith("/tmp/sunshot-selftest"):
+                path = path.rstrip(";\\")
+                if path.startswith("/private/tmp/"):
+                    path = path[len("/private"):]  # /tmp is a link to /private/tmp on macOS
+                # Claude Code's own per-session files for this run (background task output, tool results) carry the
+                # run's id in their directory name.
+                own_session = f"runs-{run_dir.name}-repo/" in path
+                if not path.startswith(str(run_dir)) and not path.startswith("/tmp/sunshot-selftest") \
+                        and not own_session:
                     outside.add(path)
     return sorted(opened), sorted(searched - opened), sorted(outside)
+
+
+# What a run must never touch: the developer's checkout, other runs, the condition repos, the harness, the sealed mapping.
+FORBIDDEN = (Path.home() / "dev", WORK / "cond", WORK / "sealed", CLONE, WORK / "runs")
 
 
 def audit(args):
@@ -325,7 +336,9 @@ def audit(args):
             continue
         candidates = text_files_of(meta["condition"]) + ["docs/SLICES.md", "docs/acceptance/", "README.md"]
         opened, searched, outside = opened_files(transcript, candidates, WORK / "runs" / rid)
-        report[rid] = {**meta, "opened": opened, "searched_only": searched, "outside_paths": outside}
+        forbidden = [p for p in outside if any(p.startswith(str(f)) for f in FORBIDDEN)]
+        report[rid] = {**meta, "opened": opened, "searched_only": searched, "outside_paths": outside,
+                       "forbidden_paths": forbidden}
     save(WORK / "audit.json", report)
     print(json.dumps(report, indent=2))
 
