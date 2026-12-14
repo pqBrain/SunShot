@@ -66,18 +66,21 @@ public struct LaunchAtLogin {
 }
 
 /// S19-AC8: a login launch starts in the background, in the menu bar only: no window and no Dock icon.
+/// S19-AC9: so does any launch with Settings ▸ Show the studio when Sunshot opens turned off.
 extension LaunchAtLogin {
     /// How long after the Mac starts a launch still counts as a login launch when the launch event doesn't say so.
     public static let bootGraceSeconds: TimeInterval = 120
 
     /// Whether this launch opens in the background. Only with the menu bar icon shown, so the studio stays one click
     /// away. A login launch is one the launch event marks as a login item, or one within `bootGraceSeconds` of the
-    /// Mac starting while Sunshot is a login item (in case the event doesn't carry the mark).
+    /// Mac starting while Sunshot is a login item (in case the event doesn't carry the mark). With
+    /// `studioAtLaunch` off every launch opens in the background. A launch that opens a document never does.
     public static func opensInBackground(
-        launchedAsLoginItem: Bool, loginItemEnabled: Bool, systemUptime: TimeInterval, menuBarIconShown: Bool
+        launchedAsLoginItem: Bool, loginItemEnabled: Bool, systemUptime: TimeInterval, menuBarIconShown: Bool,
+        studioAtLaunch: Bool = true, opensDocument: Bool = false
     ) -> Bool {
-        guard menuBarIconShown else { return false }
-        return launchedAsLoginItem || (loginItemEnabled && systemUptime < bootGraceSeconds)
+        guard menuBarIconShown, !opensDocument else { return false }
+        return !studioAtLaunch || launchedAsLoginItem || (loginItemEnabled && systemUptime < bootGraceSeconds)
     }
 
     /// Whether the launch Apple event (`NSAppleEventManager.shared().currentAppleEvent` while

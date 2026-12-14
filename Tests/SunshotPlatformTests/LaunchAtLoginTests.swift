@@ -1,4 +1,5 @@
 import Foundation
+import SunshotCore
 import Testing
 
 @testable import SunshotPlatform
@@ -72,5 +73,40 @@ struct LaunchAtLoginTests {
         #expect(
             !LaunchAtLogin.opensInBackground(
                 launchedAsLoginItem: false, loginItemEnabled: true, systemUptime: late, menuBarIconShown: true))
+    }
+
+    @Test("[S19-AC9] with the studio off at launch every launch opens in the background, unless it opens a document")
+    func studioAtLaunchRules() {
+        let late = LaunchAtLogin.bootGraceSeconds + 1
+        #expect(
+            LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: false, loginItemEnabled: false, systemUptime: late, menuBarIconShown: true,
+                studioAtLaunch: false))
+        #expect(
+            !LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: false, loginItemEnabled: false, systemUptime: late, menuBarIconShown: true,
+                studioAtLaunch: true))
+        #expect(
+            !LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: false, loginItemEnabled: false, systemUptime: late, menuBarIconShown: false,
+                studioAtLaunch: false))
+        #expect(
+            !LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: true, loginItemEnabled: true, systemUptime: 30, menuBarIconShown: true,
+                studioAtLaunch: false, opensDocument: true))
+    }
+
+    @Test("[S19-AC9] the studio shows at launch by default; the choice is saved, and older settings read as on")
+    func studioAtLaunchSetting() throws {
+        let suite = "S19-AC9-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = SettingsStore(defaults: defaults)
+        #expect(AppSettings().opensStudioAtLaunch)
+        #expect(store.load().opensStudioAtLaunch)
+        store.save(AppSettings(opensStudioAtLaunch: false))
+        #expect(!store.load().opensStudioAtLaunch)
+        store.save(AppSettings())
+        #expect(store.load().opensStudioAtLaunch)
     }
 }

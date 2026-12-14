@@ -36,6 +36,8 @@ public struct AppSettings: Equatable, Sendable {
     public var askToSaveOnClose: Bool
     /// S16: Sunshot shows an icon in the menu bar and keeps running there after its window closes.
     public var showsMenuBarIcon: Bool
+    /// S19-AC9: opening Sunshot shows the studio. Off (with the menu bar icon shown): it opens in the menu bar only.
+    public var opensStudioAtLaunch: Bool
     /// S16: a capture opened in the studio starts in Annotate mode.
     public var annotateOnOpen: Bool
     /// S16: screenshots the macOS screenshot tool copies to the clipboard (⌃⌘⇧3/4, ⌘⇧5) are replaced there with
@@ -57,8 +59,9 @@ public struct AppSettings: Equatable, Sendable {
         windowShortcut: GlobalShortcut = GlobalShortcutAction.captureWindow.defaultShortcut,
         studioHotkeyEnabled: Bool = true,
         studioShortcut: GlobalShortcut = GlobalShortcutAction.openStudio.defaultShortcut,
-        checkForUpdatesAutomatically: Bool = true
+        checkForUpdatesAutomatically: Bool = true, opensStudioAtLaunch: Bool = true
     ) {
+        self.opensStudioAtLaunch = opensStudioAtLaunch
         self.checkForUpdatesAutomatically = checkForUpdatesAutomatically
         self.windowHotkeyEnabled = windowHotkeyEnabled
         self.windowShortcut = windowShortcut
