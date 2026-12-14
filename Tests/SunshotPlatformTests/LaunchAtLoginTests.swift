@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import SunshotPlatform
@@ -37,5 +38,39 @@ struct LaunchAtLoginTests {
         #expect(!LaunchAtLogin(service: service).setEnabled(true))
         #expect(LaunchAtLogin(service: FakeLoginItem(.requiresApproval)).isEnabled)
         #expect(!LaunchAtLogin(service: FakeLoginItem(.unavailable)).isEnabled)
+    }
+
+    @Test("[S19-AC8] a launch marked as a login item opens in the background; an ordinary launch does not")
+    func loginEvent() {
+        let launch = NSAppleEventDescriptor(
+            eventClass: AppleEventCode.coreSuite, eventID: AppleEventCode.openApplication, targetDescriptor: nil,
+            returnID: -1, transactionID: 0)  // kAutoGenerateReturnID, kAnyTransactionID
+        #expect(!LaunchAtLogin.launchedAsLoginItem(launch))
+        launch.setParam(
+            NSAppleEventDescriptor(enumCode: AppleEventCode.launchedAsLoginItem),
+            forKeyword: AppleEventCode.propertyData)
+        #expect(LaunchAtLogin.launchedAsLoginItem(launch))
+        #expect(!LaunchAtLogin.launchedAsLoginItem(nil))
+    }
+
+    @Test(
+        "[S19-AC8] background only with the menu bar icon; right after start-up a login item counts as a login launch")
+    func backgroundRules() {
+        let late = LaunchAtLogin.bootGraceSeconds + 1
+        #expect(
+            LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: true, loginItemEnabled: true, systemUptime: late, menuBarIconShown: true))
+        #expect(
+            !LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: true, loginItemEnabled: true, systemUptime: late, menuBarIconShown: false))
+        #expect(
+            LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: false, loginItemEnabled: true, systemUptime: 30, menuBarIconShown: true))
+        #expect(
+            !LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: false, loginItemEnabled: false, systemUptime: 30, menuBarIconShown: true))
+        #expect(
+            !LaunchAtLogin.opensInBackground(
+                launchedAsLoginItem: false, loginItemEnabled: true, systemUptime: late, menuBarIconShown: true))
     }
 }

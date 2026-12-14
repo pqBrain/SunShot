@@ -10,8 +10,12 @@ enum Studio {
     static let windowID = "main"
     /// Set by the first view that can open windows (SwiftUI only hands this out inside views).
     static var openWindow: OpenWindowAction?
+    /// S19-AC8: set by a login launch until the studio window that SwiftUI opens at launch is put away (it can appear
+    /// before or after launching finishes), or until the user asks for the studio.
+    static var opensInBackground = false
 
     static func show(_ controller: DocumentController) {
+        opensInBackground = false
         NSApp.setActivationPolicy(.regular)
         if let window = NSApp.windows.first(where: isStudio) {
             window.makeKeyAndOrderFront(nil)
@@ -20,6 +24,19 @@ enum Studio {
         }
         NSApp.activate()
         if controller.settings.annotateOnOpen, controller.model.hasContent { controller.model.setAnnotateMode(true) }
+    }
+
+    /// During a background launch: drops the Dock icon and closes the launch's studio window. Returns whether the
+    /// launch is a background one, so the window's appearance leaves the Dock icon off.
+    @discardableResult
+    static func putAwayForBackgroundLaunch() -> Bool {
+        guard opensInBackground else { return false }
+        NSApp.setActivationPolicy(.accessory)
+        let windows = NSApp.windows.filter { $0.identifier?.rawValue.contains(windowID) == true }
+        guard !windows.isEmpty else { return true }  // not created yet: its onAppear calls back
+        opensInBackground = false
+        windows.forEach { $0.close() }
+        return true
     }
 
     static func isStudio(_ window: NSWindow) -> Bool {

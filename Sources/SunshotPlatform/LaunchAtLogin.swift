@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 import ServiceManagement
 import os
 
@@ -63,4 +63,38 @@ public struct LaunchAtLogin {
         }
         return isEnabled
     }
+}
+
+/// S19-AC8: a login launch starts in the background, in the menu bar only: no window and no Dock icon.
+extension LaunchAtLogin {
+    /// How long after the Mac starts a launch still counts as a login launch when the launch event doesn't say so.
+    public static let bootGraceSeconds: TimeInterval = 120
+
+    /// Whether this launch opens in the background. Only with the menu bar icon shown, so the studio stays one click
+    /// away. A login launch is one the launch event marks as a login item, or one within `bootGraceSeconds` of the
+    /// Mac starting while Sunshot is a login item (in case the event doesn't carry the mark).
+    public static func opensInBackground(
+        launchedAsLoginItem: Bool, loginItemEnabled: Bool, systemUptime: TimeInterval, menuBarIconShown: Bool
+    ) -> Bool {
+        guard menuBarIconShown else { return false }
+        return launchedAsLoginItem || (loginItemEnabled && systemUptime < bootGraceSeconds)
+    }
+
+    /// Whether the launch Apple event (`NSAppleEventManager.shared().currentAppleEvent` while
+    /// `applicationDidFinishLaunching` runs) marks this launch as a login item.
+    public static func launchedAsLoginItem(_ event: NSAppleEventDescriptor?) -> Bool {
+        guard let event, event.eventClass == AppleEventCode.coreSuite, event.eventID == AppleEventCode.openApplication
+        else { return false }
+        return event.paramDescriptor(forKeyword: AppleEventCode.propertyData)?.enumCodeValue
+            == AppleEventCode.launchedAsLoginItem
+    }
+}
+
+/// The four-character codes of the launch event (from CoreServices' AppleEvents.h, written out so Platform needs no
+/// CoreServices import).
+enum AppleEventCode {
+    static let coreSuite: UInt32 = 0x6165_7674  // 'aevt', kCoreEventClass
+    static let openApplication: UInt32 = 0x6F61_7070  // 'oapp', kAEOpenApplication
+    static let propertyData: UInt32 = 0x7072_6474  // 'prdt', keyAEPropData
+    static let launchedAsLoginItem: UInt32 = 0x6C67_6974  // 'lgit', keyAELaunchedAsLogInItem
 }

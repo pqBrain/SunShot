@@ -42,7 +42,8 @@ extension UIStrings {
     public static let showMenuBarIconHint =
         "Sunshot keeps running in the menu bar after its window closes, so the shortcut always works."
     public static let launchAtLoginSetting = "Open Sunshot at login"
-    public static let launchAtLoginHint = "Starts Sunshot in the menu bar when you log in to your Mac."
+    public static let launchAtLoginHint =
+        "Starts Sunshot in the background when you log in: in the menu bar, with no window or Dock icon."
     public static let launchAtLoginApproval =
         "Approve Sunshot in System Settings ▸ General ▸ Login Items to finish."
     public static let styleSystemScreenshotsSetting = "Style macOS screenshots on the clipboard"
