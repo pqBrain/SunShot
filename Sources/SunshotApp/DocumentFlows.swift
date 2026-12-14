@@ -156,6 +156,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Drops re-renderable images when the system runs short of memory.
     private var memoryMonitor: MemoryPressureMonitor?
+    /// S19-AC9: set when macOS hands Sunshot a document to open, so that launch shows the studio.
+    private var openedDocument = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         controller.settings.appearance.apply(to: NSApplication.shared)
@@ -185,12 +187,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// S19-AC8: opened at login, Sunshot waits in the menu bar: no studio window, no Dock icon.
+    /// S19-AC9: so does every launch with Show the studio when Sunshot opens turned off, unless it opens a document.
     private func startInBackgroundIfLoginLaunch() {
         Studio.opensInBackground = LaunchAtLogin.opensInBackground(
             launchedAsLoginItem: LaunchAtLogin.launchedAsLoginItem(NSAppleEventManager.shared().currentAppleEvent),
             loginItemEnabled: LaunchAtLogin().status == .enabled,
             systemUptime: ProcessInfo.processInfo.systemUptime,
-            menuBarIconShown: controller.settings.showsMenuBarIcon)
+            menuBarIconShown: controller.settings.showsMenuBarIcon,
+            studioAtLaunch: controller.settings.opensStudioAtLaunch,
+            opensDocument: openedDocument)
         Studio.putAwayForBackgroundLaunch()
     }
 
@@ -247,7 +252,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let url = urls.first else { return }
-        Task { await DocumentFlows.open(url, in: controller) }
+        // S19-AC9: a document opened at launch (Finder Open With) shows the studio, even when Sunshot would
+        // otherwise open in the menu bar only.
+        openedDocument = true
+        Studio.opensInBackground = false
+        Task {
+            await DocumentFlows.open(url, in: controller)
+            if !NSApp.windows.contains(where: Studio.isStudio) { Studio.show(controller) }
+        }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

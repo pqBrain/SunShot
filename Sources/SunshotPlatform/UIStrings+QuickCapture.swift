@@ -46,6 +46,9 @@ extension UIStrings {
         "Starts Sunshot in the background when you log in: in the menu bar, with no window or Dock icon."
     public static let launchAtLoginApproval =
         "Approve Sunshot in System Settings ▸ General ▸ Login Items to finish."
+    public static let studioAtLaunchSetting = "Show the studio when Sunshot opens"
+    public static let studioAtLaunchHint =
+        "Off: Sunshot opens in the menu bar only. Open the studio from the menu bar or its shortcut."
     public static let styleSystemScreenshotsSetting = "Style macOS screenshots on the clipboard"
     public static let styleSystemScreenshotsHint =
         "On: screenshots copied with ⌃⌘⇧3/4 or ⌘⇧5 (Clipboard) are swapped for the default style, without a frame. Off: they stay untouched."

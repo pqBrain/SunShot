@@ -70,6 +70,11 @@ struct GeneralSettingsView: View {
                     Text(UIStrings.showMenuBarIconHint)
                 }
                 LaunchAtLoginSetting()
+                Toggle(isOn: $controller.settings.opensStudioAtLaunch) {
+                    Text(UIStrings.studioAtLaunchSetting)
+                    Text(UIStrings.studioAtLaunchHint)
+                }
+                .disabled(!controller.settings.showsMenuBarIcon)
                 GlobalCaptureSettings(controller: controller, hotkey: hotkey)
                 DefaultStyleSetting(controller: controller)
                 Toggle(isOn: $controller.settings.styleSystemScreenshots) {
