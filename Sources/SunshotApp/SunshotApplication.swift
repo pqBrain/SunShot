@@ -57,6 +57,7 @@ private struct StudioWindowContent: View {
                 appDelegate.controller.model.studioWillShow()
                 // Outside the scene update: changing the policy mid-update re-enters SwiftUI's scene graph.
                 Task { @MainActor in
+                    if Studio.putAwayForBackgroundLaunch() { return }
                     if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
                 }
             }

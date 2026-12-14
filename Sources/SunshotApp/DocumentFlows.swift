@@ -163,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // `--no-draft-recovery` (the launch check): start empty, so the measured idle footprint doesn't depend on
         // whichever untitled draft this Mac happens to hold.
         if !CommandLine.arguments.contains("--no-draft-recovery") { Task { await controller.recoverDraft() } }
+        startInBackgroundIfLoginLaunch()
         observeSettings()
         startUpdateChecks()
         NotificationCenter.default.addObserver(
@@ -181,6 +182,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         guard !CommandLine.arguments.contains("--no-update-check") else { return }
         updates.startAutomaticChecks { [controller] in controller.settings.checkForUpdatesAutomatically }
+    }
+
+    /// S19-AC8: opened at login, Sunshot waits in the menu bar: no studio window, no Dock icon.
+    private func startInBackgroundIfLoginLaunch() {
+        Studio.opensInBackground = LaunchAtLogin.opensInBackground(
+            launchedAsLoginItem: LaunchAtLogin.launchedAsLoginItem(NSAppleEventManager.shared().currentAppleEvent),
+            loginItemEnabled: LaunchAtLogin().status == .enabled,
+            systemUptime: ProcessInfo.processInfo.systemUptime,
+            menuBarIconShown: controller.settings.showsMenuBarIcon)
+        Studio.putAwayForBackgroundLaunch()
+    }
+
+    /// Opening Sunshot again (Dock, Finder, Spotlight) while it waits in the menu bar brings the studio back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !NSApp.windows.contains(where: Studio.isStudio) { Studio.show(controller) }
+        return false
     }
 
     /// S16: with the menu bar icon shown, closing the window leaves Sunshot running there (no Dock icon).
