@@ -49,6 +49,13 @@ expect_fail "app over size budget"            bundle       "jq '.appSizeBudgetKB
 expect_fail "shipped image in Resources"       hygiene      "printf '\\x89PNG\\r\\n\\x1a\\n' > Sources/SunshotCore/Resources/photo.png" "binary image in bundled resources"
 expect_fail "malformed canvas preset JSON"     test         "printf '{' >> Sources/SunshotCore/Resources/canvas-presets.json" "malformed JSON"
 expect_fail "unknown token in file-name default" test       "sed -i '' 's/{TEMPLATE}_{SCALE}_sunshot_{DATE}/{TEMPLATE}_{SCLAE}_sunshot_{DATE}/' Sources/SunshotCore/Model/SunshotDefaults.swift" "default template"
+expect_fail "XCTest in the tests"              hygiene      "printf 'import XCTest\n' >> Tests/SunshotCoreTests/CanvasLayoutTests.swift" "Swift Testing"
+expect_fail "class in Core"                    hygiene      "printf 'public final class Leaky {}\n' >> $CORE" "value types only"
+expect_fail "VERSION without release notes"    hygiene      "printf '9.9.9\n' > VERSION" "no .## 9.9.9. section"
+expect_fail "third-party package dependency"   architecture "printf 'let extra: [Package.Dependency] = [.package(url: \"https://example.com/x\", from: \"1.0.0\")]\n' >> Package.swift" "third-party package"
+expect_fail "doc names a missing file"         docs         "printf '\nSee \x60Sources/SunshotCore/Gone.swift\x60.\n' >> docs/SLICES.md" "Gone.swift. does not exist"
+expect_fail "doc names a missing make target"  docs         "printf '\nRun \x60make deploy\x60.\n' >> docs/SLICES.md" "not a Makefile target"
+expect_fail "budget loosened without a reason" budgets      "jq '.coverage.SunshotCore = 50' scripts/quality.json > q.tmp && mv q.tmp scripts/quality.json" "without a reason"
 
 echo
 if (( failed > 0 )); then fail "gate self-test: $failed defect(s) slipped through, $passed caught"; exit 1; fi

@@ -13,7 +13,7 @@ public struct FontOption: Hashable, Identifiable, Sendable {
     }
 }
 
-/// Fonts offered by the pickers. Sunshot ships no font files (see DECISIONS S5): the recommended list is the
+/// Fonts offered by the pickers. Sunshot ships no font files (see docs/acceptance/S5.md): the recommended list is the
 /// system font plus families every Mac has installed, followed by everything installed on this Mac.
 @MainActor
 public enum FontLibrary {

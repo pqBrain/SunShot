@@ -159,7 +159,7 @@ struct BulkExporterTests {
 }
 
 /// Batch export memory budget, in the release perf stage. CoreGraphics keeps a small, count-limited cache of
-/// recent render buffers for ImageIO-decoded content (see DECISIONS S14), so the footprint climbs for the first
+/// recent render buffers for ImageIO-decoded content, so the footprint climbs for the first
 /// ~16 items and then stays flat; the budget checks that it is flat (bounded), not that it is zero.
 extension RenderPerformanceTests {
     @Test("[S14-AC17] a 40-image export of 3000×2000 at 2× plateaus: the last 20 items add ≤ 64 MB, peak ≤ 1.5 GB")

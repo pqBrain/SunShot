@@ -66,7 +66,7 @@ extension RenderPerformanceTests {
         #expect(median <= .milliseconds(Self.sixKBudgetMilliseconds), "median \(median)")
     }
 
-    /// Measured 356–395 ms on the reference Mac (see DECISIONS.md); the budget leaves headroom.
+    /// Measured 356–395 ms on the reference Mac; the budget leaves headroom.
     static let sixKBudgetMilliseconds: Int64 = 1000
 
     @Test("[S4-AC19] 8000×8000 export at 1× stays ≤ 1.5 GB; at 2× (16256²) completes ≤ 4 GB or is refused")

@@ -2,7 +2,7 @@
 # Sunshot quality gate. One command, every check, a clear verdict.
 #
 #   scripts/gate.sh             full gate (what pre-push runs)
-#   scripts/gate.sh --fast      pre-commit subset: toolchain, format, hygiene, architecture, build, test
+#   scripts/gate.sh --fast      pre-commit subset: toolchain, format, hygiene, architecture, docs, build, test
 #   scripts/gate.sh --ci        CI subset for GitHub's macOS 26 runners: static checks, debug and release builds,
 #                               Core tests and traceability. No GPU, video, WebKit, snapshot, smoke or perf work:
 #                               those runners are small VMs without a GPU or video encoder, so they stay local.
@@ -13,9 +13,9 @@
 source "$(dirname "$0")/lib/common.sh"
 cd "$ROOT"
 
-ALL_STAGES=(toolchain format hygiene architecture build test coverage traceability bundle smoke perf)
-FAST_STAGES=(toolchain format hygiene architecture build test)
-CI_STAGES=(toolchain format hygiene architecture build coretest traceability release)
+ALL_STAGES=(toolchain format hygiene architecture docs budgets build test coverage traceability bundle smoke perf)
+FAST_STAGES=(toolchain format hygiene architecture docs build test)
+CI_STAGES=(toolchain format hygiene architecture docs budgets build coretest traceability release)
 # Prerequisites (bash 3.2 compatible — no associative arrays on stock macOS).
 needs() { case "$1" in test | coretest) echo build ;; coverage) echo test ;; smoke) echo bundle ;; perf) echo build ;; *) echo "" ;; esac; }
 set_result() { echo "$2" >"$GATE_DIR/.result.$1"; echo "$3" >"$GATE_DIR/.seconds.$1"; }
@@ -37,6 +37,14 @@ stage_format() {
 
 stage_hygiene() { bash scripts/check-hygiene.sh; }
 stage_architecture() { bash scripts/check-architecture.sh; }
+stage_docs() { python3 -I scripts/check-docs.py "$ROOT"; }
+
+# Budgets may only be loosened with a reason. Base: $GATE_BASE, else where this branch left origin/main, else HEAD.
+stage_budgets() {
+  local base="${GATE_BASE:-}"
+  [[ -z "$base" ]] && base="$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD)"
+  python3 -I scripts/check-budgets.py "$ROOT" "$base"
+}
 
 stage_build() {
   # Same flags as the test stage so the test stage's build is a no-op.
